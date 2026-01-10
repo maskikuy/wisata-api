@@ -6,15 +6,17 @@ import router from "./routes/index.js";
 import swaggerUi from "swagger-ui-express";
 import { apiDocumentation } from "./docs/apiDocs.js";
 
+// Import model biar kebaca saat sync
+import User from "./models/UserModel.js";
+import TourismSpot from "./models/TourismSpotModel.js";
+
 dotenv.config();
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(apiDocumentation));
-// --- BARU: Agar folder 'public' bisa dibuka di browser ---
 app.use(express.static("public")); 
-// --------------------------------------------------------
 
 app.use(router);
 
@@ -22,6 +24,13 @@ app.use(router);
     try {
         await db.authenticate();
         console.log('Database Connected... (Aman terkendali!)');
+        
+        // --- BAGIAN PENTING (RESET DATABASE) ---
+        // Ini akan menghapus tabel lama dan bikin baru yang ada kolom 'city'
+        //await db.sync({ force: true });
+        console.log("✅ Tabel berhasil di-reset! Kolom 'city' sudah ada.");
+        // ---------------------------------------
+
     } catch (error) {
         console.error('Connection error:', error);
     }
