@@ -6,7 +6,7 @@ import router from "./routes/index.js";
 import swaggerUi from "swagger-ui-express";
 import { apiDocumentation } from "./docs/apiDocs.js";
 
-// Import model biar kebaca saat sync
+// PENTING: Import model harus ada biar tabelnya dibuat
 import User from "./models/UserModel.js";
 import TourismSpot from "./models/TourismSpotModel.js";
 
@@ -25,11 +25,11 @@ app.use(router);
         await db.authenticate();
         console.log('Database Connected... (Aman terkendali!)');
         
-        // --- BAGIAN PENTING (RESET DATABASE) ---
-        // Ini akan menghapus tabel lama dan bikin baru yang ada kolom 'city'
+        // --- BAGIAN BARU (RESET DATABASE) ---
+        // Perintah ini akan menghapus tabel lama & bikin baru dengan kolom 'city'
         //await db.sync({ force: true });
         console.log("✅ Tabel berhasil di-reset! Kolom 'city' sudah ada.");
-        // ---------------------------------------
+        // ------------------------------------
 
     } catch (error) {
         console.error('Connection error:', error);
