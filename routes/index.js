@@ -1,27 +1,32 @@
 import express from "express";
 import { getUsers, Register } from "../controllers/Users.js";
-
-// PERHATIKAN BARIS DI BAWAH INI:
-// Pastikan mengambil dari "../controllers/TourismSpots.js"
-// BUKAN dari "../models/..."
-// Kalau nama file kamu TourismSpot.js (tanpa S), ubah jadi begini:
 import { 
     getSpots, 
     getSpotById, 
     createSpot, 
     deleteSpot 
-} from "../controllers/TourismSpots.js"; // <-- Sesuaikan tulisan ini
+} from "../controllers/TourismSpots.js";
+
+// Import Satpam yang baru dibuat
+import { verifyApiKey, adminOnly } from "../middleware/Auth.js";
 
 const router = express.Router();
 
 // --- ROUTE USER ---
-router.get('/users', getUsers);
-router.post('/users', Register);
+router.get('/users', getUsers); // Bisa dilihat siapa aja (buat ngecek)
+router.post('/users', Register); // Daftar bebas
 
-// --- ROUTE WISATA ---
+// --- ROUTE WISATA (DENGAN KEAMANAN) ---
+
+// 1. Melihat Data: Bebas (Publik)
 router.get('/spots', getSpots);
 router.get('/spots/:id', getSpotById);
-router.post('/spots', createSpot);
-router.delete('/spots/:id', deleteSpot);
+
+// 2. Menambah Data: Harus Punya API Key & Harus ADMIN
+// Urutannya: Cek Key dulu -> Cek Role Admin -> Baru boleh Create
+router.post('/spots', verifyApiKey, adminOnly, createSpot);
+
+// 3. Menghapus Data: Harus Punya API Key & Harus ADMIN
+router.delete('/spots/:id', verifyApiKey, adminOnly, deleteSpot);
 
 export default router;
