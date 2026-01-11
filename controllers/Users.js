@@ -46,3 +46,32 @@ export const getUsers = async (req, res) => {
         console.log(error);
     }
 }
+export const Login = async (req, res) => {
+    try {
+        // 1. Cari user berdasarkan email
+        const user = await User.findOne({
+            where: {
+                email: req.body.email
+            }
+        });
+
+        // 2. Kalau email tidak ada
+        if(!user) return res.status(404).json({msg: "Email tidak ditemukan!"});
+
+        // 3. Cek Password (Perbandingan langsung)
+        if(req.body.password !== user.password) {
+            return res.status(400).json({msg: "Password Salah!"});
+        }
+
+        // 4. Login Sukses -> Kirimkan API KEY-nya lagi
+        res.status(200).json({
+            msg: "Login Berhasil!",
+            name: user.name,
+            role: user.role,
+            your_api_key: user.api_key  // <-- Ini yang paling penting
+        });
+
+    } catch (error) {
+        res.status(500).json({msg: error.message});
+    }
+}

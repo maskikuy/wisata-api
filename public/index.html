@@ -21,7 +21,6 @@
             font-size: 1.2rem;
             color: #d63384;
             word-break: break-all;
-            display: none; /* Sembunyi dulu */
         }
     </style>
 </head>
@@ -32,10 +31,15 @@
             <h1 class="display-4 fw-bold">🌏 Open API Wisata</h1>
             <p class="lead">Satu Pintu untuk Ribuan Data Destinasi Wisata Indonesia</p>
             <div class="mt-4">
-                <button class="btn btn-light btn-lg fw-bold text-primary shadow" data-bs-toggle="modal" data-bs-target="#registerModal">
-                    🔑 Dapatkan API Key Gratis
+                <button class="btn btn-light btn-lg fw-bold text-primary shadow me-2" data-bs-toggle="modal" data-bs-target="#registerModal">
+                    🔑 Daftar & Dapat API Key
                 </button>
-                <a href="/api-docs" class="btn btn-outline-light btn-lg ms-2">Lihat Dokumentasi</a>
+                
+                <button class="btn btn-outline-light btn-lg me-2" data-bs-toggle="modal" data-bs-target="#loginModal">
+                    👤 Login Member
+                </button>
+
+                <a href="/api-docs" class="btn btn-outline-light btn-lg">Lihat Dokumentasi</a>
             </div>
         </div>
     </div>
@@ -54,18 +58,18 @@
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Daftar sebagai Developer</h5>
+                    <h5 class="modal-title">Daftar Developer Baru</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <form id="formRegister">
                         <div class="mb-3">
                             <label>Nama Lengkap</label>
-                            <input type="text" class="form-control" id="regName" required placeholder="Contoh: Budi Santoso">
+                            <input type="text" class="form-control" id="regName" required>
                         </div>
                         <div class="mb-3">
                             <label>Email</label>
-                            <input type="email" class="form-control" id="regEmail" required placeholder="developer@example.com">
+                            <input type="email" class="form-control" id="regEmail" required>
                         </div>
                         <div class="mb-3">
                             <label>Password</label>
@@ -75,14 +79,47 @@
                             <label>Konfirmasi Password</label>
                             <input type="password" class="form-control" id="regConfPass" required>
                         </div>
-                        <button type="submit" class="btn btn-primary w-100">Daftar & Generate Key</button>
+                        <button type="submit" class="btn btn-primary w-100">Daftar Sekarang</button>
                     </form>
 
-                    <div id="resultBox" class="mt-4 text-center" style="display: none;">
+                    <div id="regResult" class="mt-4 text-center" style="display: none;">
                         <p class="fw-bold text-success">✅ Pendaftaran Berhasil!</p>
-                        <p class="small text-muted">Simpan kunci ini, jangan sampai hilang:</p>
                         <div class="api-key-box" id="displayApiKey"></div>
-                        <button class="btn btn-sm btn-outline-secondary mt-2" onclick="location.reload()">Tutup</button>
+                        <button class="btn btn-sm btn-secondary mt-2" onclick="location.reload()">Tutup</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="loginModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Login Member</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="formLogin">
+                        <div class="mb-3">
+                            <label>Email</label>
+                            <input type="email" class="form-control" id="loginEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label>Password</label>
+                            <input type="password" class="form-control" id="loginPass" required>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">Masuk</button>
+                    </form>
+
+                    <div id="loginResult" class="mt-4" style="display: none;">
+                        <div class="alert alert-success">
+                            <h5 class="alert-heading">👋 Selamat Datang, <span id="welcomeName"></span>!</h5>
+                            <p>Status: <span class="badge bg-warning text-dark" id="welcomeRole"></span></p>
+                            <hr>
+                            <p class="mb-0 small">Ini API Key Anda (Jangan lupa lagi ya!):</p>
+                            <div class="api-key-box mt-2 fs-6" id="loginApiKey"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -91,14 +128,13 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // A. Fungsi Ambil Data Wisata
+        // A. Load Data Wisata
         async function loadData() {
             try {
                 const res = await fetch('http://localhost:5000/spots');
                 const data = await res.json();
-                
                 const container = document.getElementById('wisata-container');
-                container.innerHTML = ''; // Bersihkan loading
+                container.innerHTML = ''; 
 
                 if(data.length === 0) {
                     container.innerHTML = '<p class="text-center">Belum ada data wisata.</p>';
@@ -120,15 +156,12 @@
                     `;
                     container.innerHTML += card;
                 });
-            } catch (err) {
-                console.error(err);
-            }
+            } catch (err) { console.error(err); }
         }
 
-        // B. Fungsi Register Developer
+        // B. Logic Register
         document.getElementById('formRegister').addEventListener('submit', async (e) => {
-            e.preventDefault(); // Biar halaman gak refresh sendiri
-            
+            e.preventDefault();
             const name = document.getElementById('regName').value;
             const email = document.getElementById('regEmail').value;
             const password = document.getElementById('regPass').value;
@@ -140,24 +173,43 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ name, email, password, confPassword })
                 });
+                const result = await res.json();
+                if(res.ok) {
+                    document.getElementById('formRegister').style.display = 'none';
+                    document.getElementById('regResult').style.display = 'block';
+                    document.getElementById('displayApiKey').innerText = result.your_api_key;
+                } else { alert(result.msg); }
+            } catch (err) { alert('Error Sistem'); }
+        });
 
+        // C. Logic Login (BARU)
+        document.getElementById('formLogin').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPass').value;
+
+            try {
+                const res = await fetch('http://localhost:5000/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
                 const result = await res.json();
 
                 if(res.ok) {
-                    // Sembunyikan form, tampilkan API Key
-                    document.getElementById('formRegister').style.display = 'none';
-                    document.getElementById('resultBox').style.display = 'block';
-                    document.getElementById('displayApiKey').style.display = 'block';
-                    document.getElementById('displayApiKey').innerText = result.your_api_key;
+                    // Sembunyikan form, Tampilkan Info User & API Key
+                    document.getElementById('formLogin').style.display = 'none';
+                    document.getElementById('loginResult').style.display = 'block';
+                    
+                    document.getElementById('welcomeName').innerText = result.name;
+                    document.getElementById('welcomeRole').innerText = result.role; // Tampilkan admin/developer
+                    document.getElementById('loginApiKey').innerText = result.your_api_key;
                 } else {
                     alert('Gagal: ' + result.msg);
                 }
-            } catch (err) {
-                alert('Terjadi kesalahan sistem');
-            }
+            } catch (err) { alert('Error Sistem'); }
         });
 
-        // Jalankan saat web dibuka
         loadData();
     </script>
 </body>
